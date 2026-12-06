@@ -72,3 +72,33 @@ dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft);margin-bottom
 .catAdd #newCat,.catList input[type=text]{flex:1;width:auto}
 .catAdd button,.catList button{flex:none}
 .catList .danger{padding:0 10px}
+.views{max-width:720px;margin:0 auto 4px;padding-inline:16px;display:flex;gap:4px}
+.views button{flex:1;border-radius:10px;font-weight:600;background:transparent}
+.views button.on{background:var(--panel);border-color:var(--ink)}
+.addRow .due{display:flex;align-items:center;gap:6px;flex:none;font-size:13px;color:var(--soft)}
+.addRow .due input{width:auto;max-width:150px}
+.sub .due.soon{color:var(--todo);font-weight:600}.sub .due.late{color:var(--danger);font-weight:600}
+.weekHead{display:flex;align-items:center;gap:8px;padding-top:8px}.weekHead h2{flex:1;text-align:center;margin:0;font-size:20px}
+.weekBtns{display:flex;gap:8px;margin:12px 0 6px}.weekBtns .primary{flex:1}
+.days{display:grid;gap:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.day.today{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.day.past{opacity:.6}
+.day header{display:flex;align-items:baseline;gap:8px}
+.day h3{font-size:17px;margin:0;flex:1}.day h3 span{font-weight:400;color:var(--soft);font-size:14px}
+.load{font-size:13px;color:var(--soft);white-space:nowrap}.load.over{color:var(--danger);font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--panel);margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}.bar i.over{background:var(--danger)}
+.day ul,.rest ul{list-style:none;margin:0;padding:0}
+.wItem{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wItem:last-child{border-bottom:0}
+.wItem .body h3{font-size:15px}
+.wItem[data-s=done] h3{text-decoration:line-through;color:var(--soft)}
+.wItem .move{width:auto;flex:none;max-width:130px;font-size:14px;min-height:40px;padding:4px 8px}
+.none{color:var(--soft);font-size:14px;padding:6px 0}
+.dueNote{font-size:13px;color:var(--danger);margin:6px 0 0}
+.rest{margin-top:20px}.rest h3{font-size:16px;margin:0 0 6px}
+.capList{display:grid;gap:6px;margin-bottom:12px}
+.capRow{display:flex!important;align-items:center;gap:12px;margin:0!important;color:var(--ink)!important;font-size:16px!important}
+.capRow span{flex:1}.capRow input{width:100px}
+@media(max-width:600px){.addRow{flex-wrap:wrap}.addRow select{flex:1 1 100%}.addRow .due{flex:1}.addRow .due input{max-width:none;flex:1}}

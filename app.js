@@ -10,12 +10,25 @@ const ICON = {
   doing: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="currentColor"/></svg>',
   done: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>'
 };
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => ymd(new Date());
+const dayDiff = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+const fmtDay = s => parseYmd(s).toLocaleDateString('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric' });
+function dueBadge(t) {
+  if (!t.due || t.status === 'done') return t.due ? `<span>deadline ${fmtDay(t.due)}</span>` : '';
+  const d = dayDiff(today(), t.due);
+  const cls = d < 0 ? 'late' : d <= 2 ? 'soon' : '';
+  const txt = d < 0 ? `po termíne (${fmtDay(t.due)})` : d === 0 ? 'deadline dnes' : d === 1 ? 'deadline zajtra' : 'deadline ' + fmtDay(t.due);
+  return `<span class="due ${cls}">${txt}</span>`;
+}
 const DEFAULT_CATS = [['Práca', '#2f4bd8'], ['Osobné', '#d0567a'], ['Domácnosť', '#d08a10']];
 
 let tasks = [], cats = [];
-const ui = { status: 'active', cat: null, editing: null, undo: null };
+const ui = { status: 'active', cat: null, view: 'list', editing: null, undo: null };
 try { Object.assign(ui, JSON.parse(localStorage.getItem('diar-ui') || '{}'), { editing: null, undo: null }); } catch (e) {}
-const saveUi = () => { try { localStorage.setItem('diar-ui', JSON.stringify({ status: ui.status, cat: ui.cat })); } catch (e) {} };
+const saveUi = () => { try { localStorage.setItem('diar-ui', JSON.stringify({ status: ui.status, cat: ui.cat, view: ui.view })); } catch (e) {} };
 
 const fmt = ts => {
   const d = new Date(ts), t = new Date();
@@ -46,6 +59,10 @@ function catOptions(sel, selected) {
 }
 
 function render() {
+  $('#listView').hidden = ui.view !== 'list';
+  $('#weekView').hidden = ui.view !== 'week';
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
+  if (window.Week) Week.render();
   const live = liveTasks();
   const n = s => live.filter(t => t.status === s).length;
   $('#cTodo').textContent = n('todo'); $('#cDoing').textContent = n('doing'); $('#cDone').textContent = n('done');
@@ -65,7 +82,8 @@ function render() {
     (ui.status === 'all' || (ui.status === 'active' ? t.status !== 'done' : t.status === ui.status)) &&
     (!ui.cat || (ui.cat === 'none' ? !catOf(t.cat) : t.cat === ui.cat)));
   const rank = { doing: 0, todo: 1, done: 2 };
-  list.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === 'done' ? b.doneAt - a.doneAt : b.createdAt - a.createdAt));
+  const dueKey = t => t.due || '9999';
+  list.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === 'done' ? b.doneAt - a.doneAt : dueKey(a).localeCompare(dueKey(b)) || b.createdAt - a.createdAt));
 
   $('#list').innerHTML = list.map(t => {
     const c = catOf(t.cat);
@@ -75,7 +93,7 @@ function render() {
       <div class="body" data-act="edit" role="button" tabindex="0">
         <h3>${esc(t.title)}</h3>
         ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
-        <div class="sub"><span class="st ${t.status}">${STATUS[t.status]}</span>${c ? `<span class="cat"><span class="dot" style="--c:${esc(c.color)}"></span>${esc(c.name)}</span>` : ''}<span>${when}</span></div>
+        <div class="sub"><span class="st ${t.status}">${STATUS[t.status]}</span>${c ? `<span class="cat"><span class="dot" style="--c:${esc(c.color)}"></span>${esc(c.name)}</span>` : ''}${dueBadge(t)}${t.planned && t.status !== 'done' ? `<span>plán: ${fmtDay(t.planned)}</span>` : ''}${t.est ? `<span>${String(t.est).replace('.', ',')} h</span>` : ''}<span>${when}</span></div>
       </div></li>`;
   }).join('');
 
@@ -87,7 +105,12 @@ function render() {
 function toast(msg, undoFn) {
   $('#toastMsg').textContent = msg;
   ui.undo = undoFn;
-  $('#toastUndo').hidden = !undoFn;
+  document.querySelector('.views').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.view = b.dataset.v; saveUi(); render();
+});
+window.App = { get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
+$('#toastUndo').hidden = !undoFn;
   $('#toast').hidden = false;
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { $('#toast').hidden = true; ui.undo = null; }, 5000);
@@ -98,10 +121,10 @@ $('#addForm').addEventListener('submit', async e => {
   e.preventDefault();
   const title = $('#title').value.trim();
   if (!title) return;
-  const t = { id: uid(), title, note: '', status: 'todo', cat: addCatSel.value || null, createdAt: now(), doneAt: null, history: [{ s: 'todo', at: now() }] };
+  const t = { id: uid(), title, note: '', status: 'todo', cat: addCatSel.value || null, due: $('#addDue').value || null, est: null, planned: null, createdAt: now(), doneAt: null, history: [{ s: 'todo', at: now() }] };
   ui.lastCat = t.cat;
   tasks.push(t); await saveTask(t);
-  $('#title').value = '';
+  $('#title').value = ''; $('#addDue').value = '';
   if (ui.status === 'done') ui.status = 'active';
   render(); $('#title').focus();
 });
@@ -133,6 +156,7 @@ function openTask(t) {
   ui.editing = t;
   $('#tTitle').value = t.title; $('#tNote').value = t.note || ''; $('#tStatus').value = t.status;
   catOptions($('#tCat'), t.cat);
+  $('#tDue').value = t.due || ''; $('#tEst').value = t.est || ''; $('#tPlanned').value = t.planned || '';
   const h = (t.history || []).slice(-6).map(x => `${STATUS[x.s]} ${fmt(x.at)}`).join(' · ');
   $('#tMeta').textContent = 'Pridaná ' + fmt(t.createdAt) + (h ? '. História: ' + h : '');
   taskDlg.showModal();
@@ -142,6 +166,8 @@ $('#taskForm').addEventListener('submit', async e => {
   const t = ui.editing; if (!t) return;
   const title = $('#tTitle').value.trim(); if (!title) return;
   t.title = title; t.note = $('#tNote').value.trim(); t.cat = $('#tCat').value || null;
+  t.due = $('#tDue').value || null; t.planned = $('#tPlanned').value || null;
+  const est = parseFloat($('#tEst').value.replace(',', '.')); t.est = est > 0 ? est : null;
   setStatus(t, $('#tStatus').value);
   await saveTask(t); taskDlg.close(); render();
 });
@@ -183,6 +209,11 @@ async function addCat() {
 }
 $('#addCatBtn').addEventListener('click', addCat);
 $('#newCat').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
+document.querySelector('.views').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.view = b.dataset.v; saveUi(); render();
+});
+window.App = { get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
 $('#toastUndo').addEventListener('click', () => { const f = ui.undo; $('#toast').hidden = true; ui.undo = null; f && f(); });
 
 (async () => {
