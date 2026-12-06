@@ -106,10 +106,20 @@ window.Sync = (() => {
   $('#syncBtn').addEventListener('click', () => {
     $('#sRepo').value = cfg.repo || ''; $('#sToken').value = cfg.token || ''; renderState(); dlg.showModal();
   });
-  $('#sSave').addEventListener('click', () => {
-    const repo = $('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+  $('#sSave').addEventListener('click', async () => {
+    let repo = $('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
     const token = $('#sToken').value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { setState(false, 'Vyplň repozitár v tvare meno/repozitar a kľúč.'); return; }
+    if (!repo || !token) { setState(false, 'Vyplň repozitár aj kľúč.'); return; }
+    if (!repo.includes('/')) {
+      // Doplní meno účtu podľa kľúča.
+      try {
+        const r = await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+        if (!r.ok) throw new Error(r.status === 401 ? 'Neplatný kľúč (token).' : 'Nepodarilo sa zistiť meno účtu.');
+        repo = (await r.json()).login + '/' + repo;
+        $('#sRepo').value = repo;
+      } catch (e) { setState(false, navigator.onLine ? e.message : 'Si offline, skús to po pripojení.'); return; }
+    }
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setState(false, 'Repozitár zadaj v tvare meno/repozitar.'); return; }
     if (repo !== cfg.repo) delete cfg.lastBody;
     cfg.repo = repo; cfg.token = token; saveCfg(); setState(null, 'Synchronizujem…'); run();
   });
@@ -129,7 +139,7 @@ window.Sync = (() => {
     try { const n = await merge(JSON.parse(txt)); note(n ? `Načítané, zmenených záznamov: ${n}` : 'Nič nové, všetko už máš.'); $('#sPaste').value = ''; schedule(500); }
     catch (e) { note('Tomuto textu nerozumiem, skontroluj, či je to celá záloha.'); }
   }
-  $('#sImport').addEventListener('click', () => importText($('#sPaste').value.trim()));
+  $('#sImport').addEventListener('click', () => { const v = $('#sPaste').value.trim(); if (!v) { note('Najprv vlož do poľa skopírovanú zálohu.'); return; } importText(v); });
   $('#sFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) importText(await f.text()); e.target.value = ''; });
 
   return { start, schedule, run };
