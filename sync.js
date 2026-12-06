@@ -104,7 +104,7 @@ window.Sync = (() => {
   // UI
   const dlg = $('#syncDlg');
   $('#syncBtn').addEventListener('click', () => {
-    $('#sRepo').value = cfg.repo || ''; $('#sToken').value = cfg.token || ''; renderState(); dlg.showModal();
+    $('#sToken').type = 'password'; $('#sRepo').value = cfg.repo || ''; $('#sToken').value = cfg.token || ''; renderState(); dlg.showModal();
   });
   $('#sSave').addEventListener('click', async () => {
     let repo = $('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
@@ -124,6 +124,12 @@ window.Sync = (() => {
     cfg.repo = repo; cfg.token = token; saveCfg(); setState(null, 'Synchronizujem…'); run();
   });
   $('#sOff').addEventListener('click', () => { cfg = {}; saveCfg(); $('#sRepo').value = ''; $('#sToken').value = ''; setState(null); });
+  $('#sCopyKey').addEventListener('click', async () => {
+    const k = $('#sToken').value.trim();
+    if (!k) { note('Kľúč tu ešte nie je uložený.'); return; }
+    try { await navigator.clipboard.writeText(k); note('Kľúč skopírovaný. Vlož ho na druhom zariadení a potom ho zo správy, cez ktorú si ho poslal, zmaž.'); }
+    catch (e) { $('#sToken').type = 'text'; $('#sToken').select(); note('Kopírovanie nevyšlo, kľúč je teraz viditeľný v poli vyššie, skopíruj ho ručne.'); }
+  });
   $('#sCopy').addEventListener('click', async () => {
     const txt = JSON.stringify(await snapshot());
     try { await navigator.clipboard.writeText(txt); note('Záloha skopírovaná, vlož ju na druhom zariadení.'); }
