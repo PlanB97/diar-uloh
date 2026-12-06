@@ -53,6 +53,11 @@
     <h2 id="wTitle"></h2>
     <button type="button" class="ghost" id="wNext" aria-label="Ďalší týždeň">›</button>
   </div>
+  <div class="seg wTabs" role="tablist">
+    <button type="button" data-t="plan" class="on">Plán</button>
+    <button type="button" data-t="wrap">Súhrn</button>
+  </div>
+  <div id="wPlanBox">
   <div class="weekBtns">
     <button type="button" class="primary" id="wPlan">Navrhnúť plán</button>
     <button type="button" class="ghost" id="wCapBtn">Kapacita dní</button>
@@ -60,6 +65,8 @@
   <p class="meta" id="wInfo"></p>
   <div id="wDays" class="days"></div>
   <section id="wRest" class="rest"></section>
+  </div>
+  <div id="wWrap" class="wrap" hidden></div>
 </main>
 
 <div id="toast" class="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Späť</button></div>
@@ -138,6 +145,7 @@
 <script src="db.js"></script>
 <script src="app.js"></script>
 <script src="week.js"></script>
+<script src="wrap.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>

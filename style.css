@@ -111,3 +111,18 @@ dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft);margin-bottom
 .fileBtn{display:inline-flex!important;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)!important;font-size:16px!important;cursor:pointer;margin:0!important}
 .fileBtn input{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:600px){.top{flex-wrap:wrap}.top h1{flex:1 1 100%}}
+.wTabs{margin-top:10px}.wTabs button{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.kpis div{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:2px}
+.kpis b{font-size:28px;line-height:1.1}.kpis span{font-size:13px;color:var(--soft)}
+.story{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin-bottom:16px}.story p{margin:4px 0}
+.wSec{margin:18px 0}.wSec h3{font-size:16px;margin:0 0 8px}.wSec h3 span{color:var(--soft);font-weight:400}
+.wSec ul{list-style:none;margin:0;padding:0}
+.wSec li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.wSec li .t{flex:1;overflow-wrap:anywhere}.wSec li .x{font-size:13px;color:var(--soft);white-space:nowrap}
+.focus{display:grid;gap:8px}
+.fRow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center}
+.fName{display:flex;gap:6px;align-items:center;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fBar{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}.fBar i{display:block;height:100%;border-radius:5px}
+.fVal{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fRow{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3em}}

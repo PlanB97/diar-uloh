@@ -61,11 +61,15 @@ window.Week = (() => {
       <select class="move" aria-label="Presunúť na deň">${opts}</select></li>`;
   }
 
+  let tab = 'plan';
   function render() {
     const app = A(); if (!app || $('#weekView').hidden) return;
     const ds = days(), td = app.today(), all = app.tasks;
     const end = app.parseYmd(ds[6]);
     $('#wTitle').textContent = app.parseYmd(ds[0]).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' }) + ' – ' + end.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric' });
+    document.querySelectorAll('.wTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    $('#wPlanBox').hidden = tab !== 'plan'; $('#wWrap').hidden = tab !== 'wrap';
+    if (tab === 'wrap') { Wrap.render(start, ds); return; }
     let totH = 0, totCap = 0;
     $('#wDays').innerHTML = ds.map((d, i) => {
       const list = all.filter(t => t.planned === d).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.due || '9999').localeCompare(b.due || '9999'));
@@ -99,6 +103,13 @@ window.Week = (() => {
   });
   $('#wCapBtn').addEventListener('click', capDialog);
   $('#wPlan').addEventListener('click', plan);
+  $('.wTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    tab = b.dataset.t;
+    // Súhrn sa predvolene pozerá na aktuálny (končiaci) týždeň, nie na budúci.
+    const cur = mondayOf(new Date()); if (tab === 'wrap' && start > cur) start = cur;
+    render();
+  });
   $('#wPrev').addEventListener('click', () => { start.setDate(start.getDate() - 7); render(); });
   $('#wNext').addEventListener('click', () => { start.setDate(start.getDate() + 7); render(); });
   const view = $('#weekView');
