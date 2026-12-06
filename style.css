@@ -1,0 +1,74 @@
+/*
+VOICE: calm, practical, personal notebook used many times a day
+IDEA: a pocket task diary: one column, each task a line with a status mark
+PICTURE: the list itself, at the top under a modest title
+COLOUR and TYPE: white / deep ink, one blue accent; status marks amber, blue, green; system UI font
+LAYOUT: single 720px column, sticky add form, wraps cleanly to 360px
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#11131a);--panel:light-dark(#f3f5fb,#1a1d27);--line:light-dark(#dfe3ee,#2a2f3d);
+  --ink:light-dark(#141824,#e9ecf4);--soft:light-dark(#5b6275,#9aa2b6);
+  --acc:light-dark(#2f4bd8,#7d92ff);--accInk:light-dark(#fff,#0b0f22);
+  --todo:#d08a10;--doing:light-dark(#2f4bd8,#7d92ff);--done:#2e9e5b;--danger:#d23a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top,main{max-width:720px;margin:0 auto;padding-inline:16px}
+.top{display:flex;align-items:center;gap:12px;padding-block:20px 8px}
+h1{font-size:32px;line-height:1.05;margin:0;flex:1;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);color:var(--accInk);border-color:transparent;font-weight:600}
+.ghost{background:transparent}
+.danger{background:transparent;color:var(--danger);border-color:transparent}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+textarea{resize:vertical}
+.add{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:8px 12px;display:grid;gap:8px}
+.add #title{font-size:18px;min-height:52px}
+.addRow{display:flex;gap:8px}.addRow select{flex:1}
+.filters{display:grid;gap:10px;margin-bottom:8px}
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;border-radius:999px;min-height:40px;padding:0 14px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:transparent}
+.seg span{opacity:.7;margin-left:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;font-size:14px}
+.chip.on{border-color:var(--ink);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,var(--soft))}
+.list{list-style:none;margin:0;padding:0}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.mark{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;border:2px solid var(--todo)}
+.mark svg{width:20px;height:20px}
+.item[data-s=doing] .mark{border-color:var(--doing);background:color-mix(in srgb,var(--doing) 15%,transparent)}
+.item[data-s=done] .mark{border-color:var(--done);background:var(--done);color:#fff}
+.body{flex:1;cursor:pointer;padding-top:2px}
+.body h3{font-size:17px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.item[data-s=done] h3{text-decoration:line-through;color:var(--soft);font-weight:500}
+.sub{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--soft);margin-top:4px;align-items:center}
+.sub .cat{display:inline-flex;align-items:center;gap:5px}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st{font-weight:600}.st.todo{color:var(--todo)}.st.doing{color:var(--doing)}.st.done{color:var(--done)}
+.empty{color:var(--soft);text-align:center;padding:48px 16px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(10 12 20/.5)}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft);margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.meta{font-size:13px;color:var(--soft);margin:0 0 12px}
+.dlgBtns{display:flex;gap:8px;align-items:center}.grow{flex:1}
+.catList{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.catList li{display:flex;gap:8px;align-items:center}
+.catList input[type=color],.catAdd input[type=color]{width:52px;flex:none;padding:4px}
+.catList input[type=text]{flex:1}
+.catAdd{display:flex;gap:8px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;align-items:center;
+  background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;box-shadow:0 8px 30px rgb(0 0 0/.25);max-width:calc(100vw - 24px)}
+.toast button{background:transparent;color:inherit;border-color:transparent;font-weight:700}
+@media(max-width:600px){h1{font-size:28px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.item{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(-4px)}}}
+.toast[hidden]{display:none}
+.catAdd #newCat,.catList input[type=text]{flex:1;width:auto}
+.catAdd button,.catList button{flex:none}
+.catList .danger{padding:0 10px}

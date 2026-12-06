@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4bd8">
+<title>Diár úloh</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Diár úloh</h1>
+  <button class="ghost" id="catBtn" type="button">Kategórie</button>
+</header>
+
+<main>
+  <form id="addForm" class="add" autocomplete="off">
+    <input id="title" required maxlength="200" placeholder="Nová úloha…" aria-label="Názov úlohy">
+    <div class="addRow">
+      <select id="addCat" aria-label="Kategória"></select>
+      <button type="submit" class="primary">Pridať</button>
+    </div>
+  </form>
+
+  <nav class="filters" aria-label="Filtre">
+    <div class="seg" id="statusSeg" role="tablist">
+      <button type="button" data-s="active" class="on">Otvorené <span id="cActive"></span></button>
+      <button type="button" data-s="todo">Čaká <span id="cTodo"></span></button>
+      <button type="button" data-s="doing">Rieši sa <span id="cDoing"></span></button>
+      <button type="button" data-s="done">Hotové <span id="cDone"></span></button>
+      <button type="button" data-s="all">Všetko</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+  </nav>
+
+  <ul id="list" class="list"></ul>
+  <p id="empty" class="empty" hidden></p>
+</main>
+
+<div id="toast" class="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Späť</button></div>
+
+<dialog id="taskDlg">
+  <form method="dialog" id="taskForm">
+    <h2>Upraviť úlohu</h2>
+    <label>Názov<input id="tTitle" required maxlength="200"></label>
+    <label>Poznámka<textarea id="tNote" rows="5" placeholder="Detaily, odkazy, ďalšie kroky…"></textarea></label>
+    <div class="two">
+      <label>Stav<select id="tStatus">
+        <option value="todo">Čaká</option><option value="doing">Rieši sa</option><option value="done">Hotová</option>
+      </select></label>
+      <label>Kategória<select id="tCat"></select></label>
+    </div>
+    <p class="meta" id="tMeta"></p>
+    <div class="dlgBtns">
+      <button type="button" class="danger" id="tDelete">Zmazať</button>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="tCancel">Zrušiť</button>
+      <button type="submit" class="primary">Uložiť</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="catDlg">
+  <form method="dialog" id="catForm">
+    <h2>Kategórie</h2>
+    <ul id="catList" class="catList"></ul>
+    <div class="catAdd">
+      <input id="newCat" maxlength="40" placeholder="Nová kategória" aria-label="Nová kategória">
+      <input id="newCatColor" type="color" value="#2f4bd8" aria-label="Farba">
+      <button type="button" class="primary" id="addCatBtn">Pridať</button>
+    </div>
+    <div class="dlgBtns"><span class="grow"></span><button type="submit" class="ghost">Hotovo</button></div>
+  </form>
+</dialog>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const now = () => Date.now();
+const STATUS = { todo: 'Čaká', doing: 'Rieši sa', done: 'Hotová' };
+const NEXT = { todo: 'doing', doing: 'done', done: 'todo' };
+const ICON = {
+  todo: '',
+  doing: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="currentColor"/></svg>',
+  done: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>'
+};
+const DEFAULT_CATS = [['Práca', '#2f4bd8'], ['Osobné', '#d0567a'], ['Domácnosť', '#d08a10']];
+
+let tasks = [], cats = [];
+const ui = { status: 'active', cat: null, editing: null, undo: null };
+try { Object.assign(ui, JSON.parse(localStorage.getItem('diar-ui') || '{}'), { editing: null, undo: null }); } catch (e) {}
+const saveUi = () => { try { localStorage.setItem('diar-ui', JSON.stringify({ status: ui.status, cat: ui.cat })); } catch (e) {} };
+
+const fmt = ts => {
+  const d = new Date(ts), t = new Date();
+  const same = (a, b) => a.toDateString() === b.toDateString();
+  const y = new Date(t); y.setDate(t.getDate() - 1);
+  const hm = d.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+  if (same(d, t)) return 'dnes ' + hm;
+  if (same(d, y)) return 'včera ' + hm;
+  return d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: d.getFullYear() === t.getFullYear() ? undefined : 'numeric' });
+};
+const catOf = id => cats.find(c => c.id === id && !c.deleted);
+const liveCats = () => cats.filter(c => !c.deleted).sort((a, b) => a.name.localeCompare(b.name, 'sk'));
+const liveTasks = () => tasks.filter(t => !t.deleted);
+
+async function saveTask(t) { t.updatedAt = now(); await DB.put('tasks', t); }
+async function saveCat(c) { c.updatedAt = now(); await DB.put('categories', c); }
+
+function setStatus(t, s) {
+  if (t.status === s) return;
+  t.status = s;
+  (t.history ||= []).push({ s, at: now() });
+  t.doneAt = s === 'done' ? now() : null;
+}
+
+function catOptions(sel, selected) {
+  sel.innerHTML = '<option value="">Bez kategórie</option>' +
+    liveCats().map(c => `<option value="${esc(c.id)}"${c.id === selected ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+}
+
+function render() {
+  const live = liveTasks();
+  const n = s => live.filter(t => t.status === s).length;
+  $('#cTodo').textContent = n('todo'); $('#cDoing').textContent = n('doing'); $('#cDone').textContent = n('done');
+  $('#cActive').textContent = n('todo') + n('doing');
+  document.querySelectorAll('#statusSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.status));
+
+  if (ui.cat && ui.cat !== 'none' && !catOf(ui.cat)) ui.cat = null;
+  $('#catChips').innerHTML = [
+    `<button type="button" class="chip${!ui.cat ? ' on' : ''}" data-c="">Všetky</button>`,
+    ...liveCats().map(c => `<button type="button" class="chip${ui.cat === c.id ? ' on' : ''}" data-c="${esc(c.id)}"><span class="dot" style="--c:${esc(c.color)}"></span>${esc(c.name)}</button>`),
+    `<button type="button" class="chip${ui.cat === 'none' ? ' on' : ''}" data-c="none">Bez kategórie</button>`
+  ].join('');
+
+  const keep = addCatSel.value; catOptions(addCatSel, keep || ui.lastCat || '');
+
+  let list = live.filter(t =>
+    (ui.status === 'all' || (ui.status === 'active' ? t.status !== 'done' : t.status === ui.status)) &&
+    (!ui.cat || (ui.cat === 'none' ? !catOf(t.cat) : t.cat === ui.cat)));
+  const rank = { doing: 0, todo: 1, done: 2 };
+  list.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === 'done' ? b.doneAt - a.doneAt : b.createdAt - a.createdAt));
+
+  $('#list').innerHTML = list.map(t => {
+    const c = catOf(t.cat);
+    const when = t.status === 'done' && t.doneAt ? 'dokončená ' + fmt(t.doneAt) : 'pridaná ' + fmt(t.createdAt);
+    return `<li class="item" data-id="${esc(t.id)}" data-s="${t.status}">
+      <button type="button" class="mark" data-act="cycle" aria-label="Stav: ${STATUS[t.status]}. Zmeniť na ${STATUS[NEXT[t.status]]}">${ICON[t.status]}</button>
+      <div class="body" data-act="edit" role="button" tabindex="0">
+        <h3>${esc(t.title)}</h3>
+        ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
+        <div class="sub"><span class="st ${t.status}">${STATUS[t.status]}</span>${c ? `<span class="cat"><span class="dot" style="--c:${esc(c.color)}"></span>${esc(c.name)}</span>` : ''}<span>${when}</span></div>
+      </div></li>`;
+  }).join('');
+
+  const empty = $('#empty');
+  empty.hidden = list.length > 0;
+  empty.textContent = live.length ? 'V tomto filtri nie sú žiadne úlohy.' : 'Zatiaľ tu nič nie je. Napíš prvú úlohu do poľa hore.';
+}
+
+function toast(msg, undoFn) {
+  $('#toastMsg').textContent = msg;
+  ui.undo = undoFn;
+  $('#toastUndo').hidden = !undoFn;
+  $('#toast').hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { $('#toast').hidden = true; ui.undo = null; }, 5000);
+}
+
+const addCatSel = $('#addCat');
+$('#addForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('#title').value.trim();
+  if (!title) return;
+  const t = { id: uid(), title, note: '', status: 'todo', cat: addCatSel.value || null, createdAt: now(), doneAt: null, history: [{ s: 'todo', at: now() }] };
+  ui.lastCat = t.cat;
+  tasks.push(t); await saveTask(t);
+  $('#title').value = '';
+  if (ui.status === 'done') ui.status = 'active';
+  render(); $('#title').focus();
+});
+
+$('#statusSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.status = b.dataset.s; saveUi(); render();
+});
+$('#catChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.cat = b.dataset.c || null; saveUi(); render();
+});
+
+$('#list').addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const t = tasks.find(x => x.id === el.closest('.item').dataset.id); if (!t) return;
+  if (el.dataset.act === 'cycle') {
+    const prev = t.status;
+    setStatus(t, NEXT[t.status]); await saveTask(t); render();
+    toast(`„${t.title}“: ${STATUS[t.status]}`, async () => { setStatus(t, prev); await saveTask(t); render(); });
+  } else openTask(t);
+});
+$('#list').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'edit') { e.preventDefault(); e.target.click(); }
+});
+
+const taskDlg = $('#taskDlg');
+function openTask(t) {
+  ui.editing = t;
+  $('#tTitle').value = t.title; $('#tNote').value = t.note || ''; $('#tStatus').value = t.status;
+  catOptions($('#tCat'), t.cat);
+  const h = (t.history || []).slice(-6).map(x => `${STATUS[x.s]} ${fmt(x.at)}`).join(' · ');
+  $('#tMeta').textContent = 'Pridaná ' + fmt(t.createdAt) + (h ? '. História: ' + h : '');
+  taskDlg.showModal();
+}
+$('#taskForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = ui.editing; if (!t) return;
+  const title = $('#tTitle').value.trim(); if (!title) return;
+  t.title = title; t.note = $('#tNote').value.trim(); t.cat = $('#tCat').value || null;
+  setStatus(t, $('#tStatus').value);
+  await saveTask(t); taskDlg.close(); render();
+});
+$('#tCancel').addEventListener('click', () => taskDlg.close());
+$('#tDelete').addEventListener('click', async () => {
+  const t = ui.editing; if (!t) return;
+  t.deleted = true; await saveTask(t); taskDlg.close(); render();
+  toast('Úloha zmazaná', async () => { t.deleted = false; await saveTask(t); render(); });
+});
+
+const catDlg = $('#catDlg');
+function renderCats() {
+  $('#catList').innerHTML = liveCats().map(c => `<li data-id="${esc(c.id)}">
+    <input type="color" value="${esc(c.color)}" aria-label="Farba">
+    <input type="text" value="${esc(c.name)}" maxlength="40" aria-label="Názov kategórie">
+    <button type="button" class="danger" data-del aria-label="Zmazať kategóriu ${esc(c.name)}">Zmazať</button></li>`).join('') ||
+    '<li class="meta">Zatiaľ žiadne kategórie.</li>';
+}
+$('#catBtn').addEventListener('click', () => { renderCats(); catDlg.showModal(); });
+$('#catList').addEventListener('change', async e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const c = cats.find(x => x.id === li.dataset.id);
+  const name = li.querySelector('input[type=text]').value.trim();
+  if (name) c.name = name;
+  c.color = li.querySelector('input[type=color]').value;
+  await saveCat(c); render();
+});
+$('#catList').addEventListener('click', async e => {
+  if (!e.target.closest('[data-del]')) return;
+  const c = cats.find(x => x.id === e.target.closest('li').dataset.id);
+  c.deleted = true; await saveCat(c); renderCats(); render();
+  toast(`Kategória „${c.name}“ zmazaná`, async () => { c.deleted = false; await saveCat(c); renderCats(); render(); });
+});
+async function addCat() {
+  const name = $('#newCat').value.trim(); if (!name) return;
+  const c = { id: uid(), name, color: $('#newCatColor').value, createdAt: now() };
+  cats.push(c); await saveCat(c);
+  $('#newCat').value = ''; renderCats(); render();
+}
+$('#addCatBtn').addEventListener('click', addCat);
+$('#newCat').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
+$('#toastUndo').addEventListener('click', () => { const f = ui.undo; $('#toast').hidden = true; ui.undo = null; f && f(); });
+
+(async () => {
+  try {
+    [tasks, cats] = await Promise.all([DB.all('tasks'), DB.all('categories')]);
+    if (!cats.length && !tasks.length && !localStorage.getItem('diar-seeded')) {
+      for (const [name, color] of DEFAULT_CATS) { const c = { id: uid(), name, color, createdAt: now() }; cats.push(c); await saveCat(c); }
+      localStorage.setItem('diar-seeded', '1');
+    }
+    DB.persist();
+  } catch (e) {
+    $('#empty').hidden = false;
+    $('#empty').textContent = 'Úložisko v tomto prehliadači nie je dostupné, úlohy sa neuložia.';
+  }
+  render();
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
