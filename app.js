@@ -43,8 +43,10 @@ const catOf = id => cats.find(c => c.id === id && !c.deleted);
 const liveCats = () => cats.filter(c => !c.deleted).sort((a, b) => a.name.localeCompare(b.name, 'sk'));
 const liveTasks = () => tasks.filter(t => !t.deleted);
 
-async function saveTask(t) { t.updatedAt = now(); await DB.put('tasks', t); }
-async function saveCat(c) { c.updatedAt = now(); await DB.put('categories', c); }
+const changed = () => window.Sync && Sync.schedule();
+async function saveTask(t) { t.updatedAt = now(); await DB.put('tasks', t); changed(); }
+async function saveCat(c) { c.updatedAt = now(); await DB.put('categories', c); changed(); }
+async function reload() { [tasks, cats] = await Promise.all([DB.all('tasks'), DB.all('categories')]); render(); }
 
 function setStatus(t, s) {
   if (t.status === s) return;
@@ -109,7 +111,7 @@ function toast(msg, undoFn) {
   const b = e.target.closest('button'); if (!b) return;
   ui.view = b.dataset.v; saveUi(); render();
 });
-window.App = { get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
+window.App = { reload, get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
 $('#toastUndo').hidden = !undoFn;
   $('#toast').hidden = false;
   clearTimeout(toast.t);
@@ -213,17 +215,18 @@ document.querySelector('.views').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   ui.view = b.dataset.v; saveUi(); render();
 });
-window.App = { get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
+window.App = { reload, get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
 $('#toastUndo').addEventListener('click', () => { const f = ui.undo; $('#toast').hidden = true; ui.undo = null; f && f(); });
 
 (async () => {
   try {
     [tasks, cats] = await Promise.all([DB.all('tasks'), DB.all('categories')]);
     if (!cats.length && !tasks.length && !localStorage.getItem('diar-seeded')) {
-      for (const [name, color] of DEFAULT_CATS) { const c = { id: uid(), name, color, createdAt: now() }; cats.push(c); await saveCat(c); }
+      for (const [name, color] of DEFAULT_CATS) { const c = { id: 'def-' + name.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase(), name, color, createdAt: 0 }; cats.push(c); await saveCat(c); }
       localStorage.setItem('diar-seeded', '1');
     }
     DB.persist();
+    window.Sync && Sync.start();
   } catch (e) {
     $('#empty').hidden = false;
     $('#empty').textContent = 'Úložisko v tomto prehliadači nie je dostupné, úlohy sa neuložia.';

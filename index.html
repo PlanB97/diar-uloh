@@ -14,6 +14,7 @@
 <body>
 <header class="top">
   <h1>Diár úloh</h1>
+  <button class="ghost syncBtn" id="syncBtn" type="button"><span class="sdot" id="syncDot"></span>Sync</button>
   <button class="ghost" id="catBtn" type="button">Kategórie</button>
 </header>
 <nav class="views" aria-label="Zobrazenie">
@@ -111,8 +112,31 @@
   </form>
 </dialog>
 
+<dialog id="syncDlg">
+  <form method="dialog" id="syncForm">
+    <h2>Synchronizácia a záloha</h2>
+    <p class="meta" id="syncState"></p>
+    <section class="sBox">
+      <h3>Automatická synchronizácia cez GitHub</h3>
+      <p class="meta">Úlohy sa ukladajú do tvojho súkromného repozitára. Na každom zariadení vlož ten istý kľúč.</p>
+      <label>Repozitár<input id="sRepo" placeholder="meno/diar-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Prístupový kľúč (token)<input id="sToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="dlgBtns"><button type="button" class="danger" id="sOff">Vypnúť</button><span class="grow"></span><button type="button" class="primary" id="sSave">Uložiť a synchronizovať</button></div>
+    </section>
+    <section class="sBox">
+      <h3>Ručný prenos</h3>
+      <p class="meta">Na jednom zariadení skopíruj zálohu, na druhom ju vlož. Úlohy sa zlúčia, nič sa neprepíše staršou verziou.</p>
+      <div class="dlgBtns wrap"><button type="button" id="sCopy">Kopírovať zálohu</button><button type="button" id="sFileBtn">Stiahnuť súbor</button></div>
+      <label>Vložiť zálohu<textarea id="sPaste" rows="3" placeholder="Sem vlož skopírovanú zálohu"></textarea></label>
+      <div class="dlgBtns wrap"><button type="button" class="primary" id="sImport">Načítať vloženú zálohu</button><label class="fileBtn">Načítať zo súboru<input type="file" id="sFile" accept=".json,application/json"></label></div>
+    </section>
+    <div class="dlgBtns"><span class="grow"></span><button type="submit" class="ghost">Zavrieť</button></div>
+  </form>
+</dialog>
+
 <script src="db.js"></script>
 <script src="app.js"></script>
 <script src="week.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

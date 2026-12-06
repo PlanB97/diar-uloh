@@ -102,3 +102,12 @@ dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft);margin-bottom
 .capRow{display:flex!important;align-items:center;gap:12px;margin:0!important;color:var(--ink)!important;font-size:16px!important}
 .capRow span{flex:1}.capRow input{width:100px}
 @media(max-width:600px){.addRow{flex-wrap:wrap}.addRow select{flex:1 1 100%}.addRow .due{flex:1}.addRow .due input{max-width:none;flex:1}}
+.syncBtn{display:inline-flex;align-items:center;gap:8px}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.sdot.ok{background:var(--done)}.sdot.err{background:var(--danger)}.sdot.wait{background:var(--todo)}
+.sBox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.sBox h3{font-size:16px;margin:0 0 4px}
+.dlgBtns.wrap{flex-wrap:wrap;margin-bottom:10px}
+.fileBtn{display:inline-flex!important;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)!important;font-size:16px!important;cursor:pointer;margin:0!important}
+.fileBtn input{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:600px){.top{flex-wrap:wrap}.top h1{flex:1 1 100%}}
