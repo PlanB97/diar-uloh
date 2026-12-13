@@ -126,3 +126,23 @@ dialog label{display:grid;gap:4px;font-size:14px;color:var(--soft);margin-bottom
 .fBar{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}.fBar i{display:block;height:100%;border-radius:5px}
 .fVal{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fRow{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3em}}
+.small{min-height:36px;font-size:14px;padding:0 10px;margin:-6px 0 10px;color:var(--acc)}
+.steps{border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px}
+.stepsHead{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-bottom:6px}
+.stepsHead span:first-child{font-weight:600;color:var(--ink)}
+.sBar{display:block;height:6px;border-radius:3px;background:var(--panel);overflow:hidden;margin-bottom:8px}
+.sBar i{display:block;height:100%;background:var(--done);border-radius:3px;width:0}
+.stepList{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.stepList li{display:flex;gap:6px;align-items:center}
+.stepList input[type=checkbox]{width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--done);margin:0 4px}
+.stepList input[type=text]{flex:1;width:auto;min-height:40px;padding:6px 10px}
+.stepList li.done input[type=text]{text-decoration:line-through;color:var(--soft)}
+.stepList button{flex:none;min-height:40px;width:40px;padding:0}
+.stepAdd{display:flex;gap:8px}.stepAdd input{flex:1;width:auto}.stepAdd button{flex:none}
+.allDone{width:100%;margin-top:10px}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);margin-top:6px}
+.prog .sBar{width:90px;flex:none;margin:0}
+.nextStep{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}
+.nextStep span{overflow-wrap:anywhere}
+.tick{width:30px;height:30px;min-height:30px;padding:0;flex:none;border-radius:8px;border:2px solid var(--done);background:transparent}
+.tick:hover{background:color-mix(in srgb,var(--done) 20%,transparent)}

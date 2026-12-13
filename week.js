@@ -57,7 +57,7 @@ window.Week = (() => {
     return `<li class="wItem" data-id="${app.esc(t.id)}" data-s="${t.status}">
       <span class="dot" style="--c:${c ? app.esc(c.color) : 'var(--line)'}"></span>
       <div class="body" data-act="edit" role="button" tabindex="0"><h3>${app.esc(t.title)}</h3>
-        <div class="sub"><span class="st ${t.status}">${app.STATUS[t.status]}</span>${app.dueBadge(t)}<span>${h(est(t))}${t.est ? '' : ' (odhad)'}</span></div></div>
+        <div class="sub"><span class="st ${t.status}">${app.STATUS[t.status]}</span>${app.dueBadge(t)}<span>${h(est(t))}${t.est ? '' : ' (odhad)'}</span>${(() => { const si = app.stepInfo(t); return si.n ? `<span>${si.d}/${si.n} krokov</span>` : ''; })()}</div></div>
       <select class="move" aria-label="Presunúť na deň">${opts}</select></li>`;
   }
 

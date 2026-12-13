@@ -17,7 +17,8 @@ window.Wrap = (() => {
     const plannedDone = planned.filter(t => t.status === 'done' && t.doneAt < to);
     const missed = all.filter(t => t.status !== 'done' && t.due && t.due >= ds[0] && t.due <= ds[6]);
     const stalled = planned.filter(t => t.status === 'todo' && !touched(t));
-    return { done, doing, created, planned, plannedDone, missed, stalled };
+    const steps = []; for (const t of all) for (const x of t.steps || []) if (x.done && inR(x.doneAt)) steps.push({ t, x });
+    return { done, doing, created, planned, plannedDone, missed, stalled, steps };
   }
 
   function focus(app, list) {
@@ -43,6 +44,7 @@ window.Wrap = (() => {
     const lines = [];
     lines.push(s.done.length ? `Dokončené: ${uloh(s.done.length)} (${h(doneH)})` + (prevDone || delta ? `, ${delta > 0 ? 'o ' + delta + ' viac' : delta < 0 ? 'o ' + -delta + ' menej' : 'rovnako'} ako minulý týždeň.` : '.') : 'Tento týždeň zatiaľ nič dokončené.');
     if (fc.length) lines.push('Najviac pozornosti: ' + fc.slice(0, 3).map(x => `${x.name} (${x.pct} %)`).join(', ') + '.');
+    if (s.steps.length) { const nt = new Set(s.steps.map(z => z.t.id)).size; lines.push(`Dokončené kroky: ${s.steps.length} v ${uloh(nt).replace(/úloha$/, 'úlohe').replace(/úlohy$/, 'úlohách').replace(/úloh$/, 'úlohách')}.`); }
     if (s.planned.length) lines.push(`Z plánu splnené ${s.plannedDone.length} z ${s.planned.length}.`);
     if (s.doing.length) lines.push(`Rozpracované ostáva: ${uloh(s.doing.length)}.`);
     if (s.missed.length) lines.push(`Po termíne alebo nesplnený deadline: ${uloh(s.missed.length)}.`);
@@ -61,7 +63,7 @@ window.Wrap = (() => {
       <div class="story">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>
       ${fc.length ? `<section class="wSec"><h3>Kam išla pozornosť</h3><div class="focus">${fc.map(x => `<div class="fRow"><span class="fName"><span class="dot" style="--c:${esc(x.color)}"></span>${esc(x.name)}</span><span class="fBar"><i style="width:${x.pct}%;background:${esc(x.color)}"></i></span><span class="fVal">${x.pct} %</span></div>`).join('')}</div><p class="meta">Podľa odhadu času dokončených a rozpracovaných úloh (bez odhadu = 1 h).</p></section>` : ''}
       ${sec('Dokončené', byDone, t => li(t, new Date(t.doneAt).toLocaleDateString('sk-SK', { weekday: 'short' })))}
-      ${sec('Rozpracované', s.doing, t => li(t, t.due ? 'do ' + app.fmtDay(t.due) : ''))}
+      ${sec('Rozpracované', s.doing, t => { const si = app.stepInfo(t); return li(t, [si.n ? si.d + '/' + si.n + ' krokov' : '', t.due ? 'do ' + app.fmtDay(t.due) : ''].filter(Boolean).join(' · ')); })}
       ${sec('Nesplnený deadline', s.missed, t => li(t, app.fmtDay(t.due)))}
       ${sec('Naplánované, ale nezačaté', s.stalled, t => li(t, app.fmtDay(t.planned)))}
       ${!s.done.length && !s.doing.length && !s.created.length ? '<p class="empty">V tomto týždni nie sú žiadne záznamy.</p>' : ''}
@@ -71,7 +73,7 @@ window.Wrap = (() => {
     const list = (head, arr, fn) => arr.length ? `\n${head}:\n` + arr.map(t => '- ' + fn(t)).join('\n') : '';
     lastText = `Týždeň ${title}\n\n` + lines.join('\n') + '\n' +
       (fc.length ? '\nZameranie:\n' + fc.map(x => `- ${x.name}: ${x.pct} % (${h(x.h)})`).join('\n') + '\n' : '') +
-      list('Dokončené', byDone, t => t.title) + list('Rozpracované', s.doing, t => t.title) + list('Nesplnený deadline', s.missed, t => t.title + ' (' + app.fmtDay(t.due) + ')');
+      list('Dokončené', byDone, t => t.title) + list('Rozpracované', s.doing, t => { const si = app.stepInfo(t); return t.title + (si.n ? ` (${si.d}/${si.n} krokov)` : ''); }) + list('Nesplnený deadline', s.missed, t => t.title + ' (' + app.fmtDay(t.due) + ')');
   }
 
   document.addEventListener('click', async e => {

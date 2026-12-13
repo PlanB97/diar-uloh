@@ -75,7 +75,15 @@
   <form method="dialog" id="taskForm">
     <h2>Upraviť úlohu</h2>
     <label>Názov<input id="tTitle" required maxlength="200"></label>
-    <label>Poznámka<textarea id="tNote" rows="5" placeholder="Detaily, odkazy, ďalšie kroky…"></textarea></label>
+    <label>Poznámka<textarea id="tNote" rows="3" placeholder="Detaily, odkazy…"></textarea></label>
+    <button type="button" class="ghost small" id="tNoteToSteps" hidden>Previesť riadky poznámky na kroky</button>
+    <div class="steps">
+      <div class="stepsHead"><span>Kroky</span><span id="tStepsCount"></span></div>
+      <div class="sBar" id="tStepsBar" hidden><i></i></div>
+      <ul id="tSteps" class="stepList"></ul>
+      <div class="stepAdd"><input id="tStepNew" maxlength="200" placeholder="Pridať krok…" aria-label="Nový krok"><button type="button" id="tStepAdd">Pridať</button></div>
+      <button type="button" class="primary allDone" id="tAllDone" hidden>Všetky kroky sú hotové, označiť úlohu ako hotovú</button>
+    </div>
     <div class="two">
       <label>Stav<select id="tStatus">
         <option value="todo">Čaká</option><option value="doing">Rieši sa</option><option value="done">Hotová</option>

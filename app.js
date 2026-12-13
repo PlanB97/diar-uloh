@@ -23,6 +23,7 @@ function dueBadge(t) {
   const txt = d < 0 ? `po termíne (${fmtDay(t.due)})` : d === 0 ? 'deadline dnes' : d === 1 ? 'deadline zajtra' : 'deadline ' + fmtDay(t.due);
   return `<span class="due ${cls}">${txt}</span>`;
 }
+const stepInfo = t => { const st = (t.steps || []); return { n: st.length, d: st.filter(x => x.done).length, next: st.find(x => !x.done) }; };
 const DEFAULT_CATS = [['Práca', '#2f4bd8'], ['Osobné', '#d0567a'], ['Domácnosť', '#d08a10']];
 
 let tasks = [], cats = [];
@@ -95,6 +96,7 @@ function render() {
       <div class="body" data-act="edit" role="button" tabindex="0">
         <h3>${esc(t.title)}</h3>
         ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
+        ${(() => { const si = stepInfo(t); if (!si.n) return ''; return `<div class="prog"><span class="sBar"><i style="width:${Math.round(si.d / si.n * 100)}%"></i></span><span>${si.d}/${si.n} krokov</span></div>${si.next && t.status !== 'done' ? `<div class="nextStep"><button type="button" class="tick" data-act="step" data-step="${esc(si.next.id)}" aria-label="Odškrtnúť krok ${esc(si.next.text)}"></button><span>Ďalej: ${esc(si.next.text)}</span></div>` : ''}`; })()}
         <div class="sub"><span class="st ${t.status}">${STATUS[t.status]}</span>${c ? `<span class="cat"><span class="dot" style="--c:${esc(c.color)}"></span>${esc(c.name)}</span>` : ''}${dueBadge(t)}${t.planned && t.status !== 'done' ? `<span>plán: ${fmtDay(t.planned)}</span>` : ''}${t.est ? `<span>${String(t.est).replace('.', ',')} h</span>` : ''}<span>${when}</span></div>
       </div></li>`;
   }).join('');
@@ -104,15 +106,11 @@ function render() {
   empty.textContent = live.length ? 'V tomto filtri nie sú žiadne úlohy.' : 'Zatiaľ tu nič nie je. Napíš prvú úlohu do poľa hore.';
 }
 
-function toast(msg, undoFn) {
+function toast(msg, undoFn, label = 'Späť') {
   $('#toastMsg').textContent = msg;
   ui.undo = undoFn;
-  document.querySelector('.views').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  ui.view = b.dataset.v; saveUi(); render();
-});
-window.App = { reload, get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
-$('#toastUndo').hidden = !undoFn;
+  $('#toastUndo').textContent = label;
+  $('#toastUndo').hidden = !undoFn;
   $('#toast').hidden = false;
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { $('#toast').hidden = true; ui.undo = null; }, 5000);
@@ -143,6 +141,14 @@ $('#catChips').addEventListener('click', e => {
 $('#list').addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const t = tasks.find(x => x.id === el.closest('.item').dataset.id); if (!t) return;
+  if (el.dataset.act === 'step') {
+    const step = (t.steps || []).find(x => x.id === el.dataset.step); if (!step) return;
+    await toggleStep(t, step, true); render();
+    const si = stepInfo(t);
+    if (si.d === si.n && t.status !== 'done') toast('Všetky kroky hotové.', async () => { setStatus(t, 'done'); await saveTask(t); render(); }, 'Označiť hotovú');
+    else toast(`Krok hotový: ${step.text}`, async () => { await toggleStep(t, step, false); render(); });
+    return;
+  }
   if (el.dataset.act === 'cycle') {
     const prev = t.status;
     setStatus(t, NEXT[t.status]); await saveTask(t); render();
@@ -153,7 +159,63 @@ $('#list').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'edit') { e.preventDefault(); e.target.click(); }
 });
 
+async function toggleStep(t, step, done) {
+  step.done = done; step.doneAt = done ? now() : null;
+  if (done && t.status === 'todo') setStatus(t, 'doing');
+  await saveTask(t);
+}
 const taskDlg = $('#taskDlg');
+function renderSteps() {
+  const t = ui.editing; if (!t) return;
+  const st = t.steps || [], si = stepInfo(t);
+  $('#tSteps').innerHTML = st.map(x => `<li data-step="${esc(x.id)}" class="${x.done ? 'done' : ''}">
+    <input type="checkbox" ${x.done ? 'checked' : ''} aria-label="Hotové">
+    <input type="text" value="${esc(x.text)}" maxlength="200" aria-label="Text kroku">
+    <button type="button" class="ghost" data-up aria-label="Posunúť vyššie">↑</button>
+    <button type="button" class="danger" data-del aria-label="Zmazať krok">✕</button></li>`).join('');
+  $('#tStepsCount').textContent = si.n ? `${si.d} z ${si.n} hotových` : '';
+  $('#tStepsBar').hidden = !si.n; $('#tStepsBar i').style.width = si.n ? Math.round(si.d / si.n * 100) + '%' : '0';
+  $('#tAllDone').hidden = !(si.n && si.d === si.n && t.status !== 'done' && $('#tStatus').value !== 'done');
+  const lines = ($('#tNote').value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  $('#tNoteToSteps').hidden = lines.length < 2;
+}
+function addStep() {
+  const t = ui.editing, v = $('#tStepNew').value.trim(); if (!t || !v) return;
+  (t.steps ||= []).push({ id: uid(), text: v, done: false, doneAt: null });
+  $('#tStepNew').value = ''; saveTask(t); renderSteps(); render(); $('#tStepNew').focus();
+}
+$('#tStepAdd').addEventListener('click', addStep);
+$('#tStepNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } });
+$('#tSteps').addEventListener('change', async e => {
+  const t = ui.editing, li = e.target.closest('li'); if (!t || !li) return;
+  const step = t.steps.find(x => x.id === li.dataset.step); if (!step) return;
+  if (e.target.type === 'checkbox') { await toggleStep(t, step, e.target.checked); $('#tStatus').value = t.status; }
+  else { const v = e.target.value.trim(); if (v) step.text = v; await saveTask(t); }
+  renderSteps(); render();
+});
+$('#tSteps').addEventListener('click', async e => {
+  const t = ui.editing, li = e.target.closest('li'); if (!t || !li) return;
+  const i = t.steps.findIndex(x => x.id === li.dataset.step); if (i < 0) return;
+  if (e.target.closest('[data-del]')) t.steps.splice(i, 1);
+  else if (e.target.closest('[data-up]') && i > 0) t.steps.splice(i - 1, 0, t.steps.splice(i, 1)[0]);
+  else return;
+  await saveTask(t); renderSteps(); render();
+});
+$('#tAllDone').addEventListener('click', () => { $('#tStatus').value = 'done'; renderSteps(); $('#taskForm').requestSubmit(); });
+$('#tNote').addEventListener('input', () => { if (ui.editing) $('#tNoteToSteps').hidden = $('#tNote').value.split('\n').filter(x => x.trim()).length < 2; });
+$('#tNoteToSteps').addEventListener('click', async () => {
+  const t = ui.editing; if (!t) return;
+  const lines = $('#tNote').value.split('\n').map(x => x.trim()).filter(Boolean);
+  for (let line of lines) {
+    let done = false;
+    const m = line.match(/\s*(-+\s*>|→|–|-|:)\s*hotov[oáé]\s*\.?$/i);
+    if (m) { done = true; line = line.slice(0, m.index); }
+    line = line.replace(/^([-*•–]|\d+[.)]|\[[ xX]?\])\s*/, '').trim();
+    if (line) (t.steps ||= []).push({ id: uid(), text: line, done, doneAt: done ? now() : null });
+  }
+  $('#tNote').value = ''; t.note = '';
+  await saveTask(t); renderSteps(); render();
+});
 function openTask(t) {
   ui.editing = t;
   $('#tTitle').value = t.title; $('#tNote').value = t.note || ''; $('#tStatus').value = t.status;
@@ -161,6 +223,8 @@ function openTask(t) {
   $('#tDue').value = t.due || ''; $('#tEst').value = t.est || ''; $('#tPlanned').value = t.planned || '';
   const h = (t.history || []).slice(-6).map(x => `${STATUS[x.s]} ${fmt(x.at)}`).join(' · ');
   $('#tMeta').textContent = 'Pridaná ' + fmt(t.createdAt) + (h ? '. História: ' + h : '');
+  $('#tStepNew').value = '';
+  renderSteps();
   taskDlg.showModal();
 }
 $('#taskForm').addEventListener('submit', async e => {
@@ -215,7 +279,7 @@ document.querySelector('.views').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   ui.view = b.dataset.v; saveUi(); render();
 });
-window.App = { reload, get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
+window.App = { stepInfo, reload, get tasks() { return liveTasks(); }, catOf, esc, saveTask, render, openTask: id => openTask(tasks.find(t => t.id === id)), toast, STATUS, ymd, parseYmd, today, fmtDay, dueBadge };
 $('#toastUndo').addEventListener('click', () => { const f = ui.undo; $('#toast').hidden = true; ui.undo = null; f && f(); });
 
 (async () => {
